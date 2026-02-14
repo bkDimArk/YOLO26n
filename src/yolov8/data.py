@@ -1,9 +1,9 @@
-"""data.py - Data handling utilities for YOLOv8 training pipeline.
+"""data.py - Data handling utilities for chess board recognition pipeline.
 
 This module provides the DataHandler class for managing dataset download, conversion,
-and preparation for training, validation, and testing. It supports multiple data sources
-(CVAT, S3, Label Studio), converts COCO to YOLO format, and sets up the dataset structure
-for YOLO Series from Ultralytics.
+and preparation for training, validation, and testing. Primary data source is MinIO
+with support for both YOLO-format and COCO-format datasets. Also supports CVAT and S3
+as alternative sources. Sets up dataset structure for YOLO26 from Ultralytics.
 """
 
 import os
@@ -26,7 +26,7 @@ from src.utils.general import read_json
 
 
 class DataHandler:
-    """Handles dataset preparation for YOLOv8 training pipeline.
+    """Handles dataset preparation for chess board recognition pipeline.
 
     Parameters
     ----------
@@ -53,7 +53,7 @@ class DataHandler:
         Returns
         -------
         str
-            The source type ('cvat', 's3', or 'label_studio').
+            The source type ('minio', 'cvat', 's3', or 'label_studio').
 
         Raises
         ------

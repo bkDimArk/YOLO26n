@@ -1,5 +1,5 @@
-IMAGE_NAME=minio-yolo26-clearml:gpu-py3.10.11
-IMAGE_NAME_v2=minio-yolo26-clearml:py3.12
+IMAGE_NAME=chess-ai-boards:gpu-py3.10.11
+IMAGE_NAME_v2=chess-ai-boards:py3.12
 
 # ClearML Agent variables
 TASK_ID ?=

@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-MiniO-YOLO26-ClearML: A pipeline for training Ultralytics YOLO26 models with MinIO dataset storage and ClearML integration for experiment tracking, dataset management, model registration, and remote execution. Supports multiple data sources (MinIO/S3, CVAT) with COCO-to-YOLO conversion.
+Chess AI: A multi-service ML architecture for chess board analysis. Currently implements board detection using Ultralytics YOLO26 with MinIO dataset storage and ClearML integration (clearml.multiagent.vision). ClearML project: "Chess AI/boards". Designed as independent microservices with a shared utility layer.
 
-## Commands PYthon
+## Commands Python
 always using uv not python to running python
 ```
 PYTHONPATH=. uv run {path}.py
@@ -16,8 +16,17 @@ PYTHONPATH=. uv run {path}.py
 ## Common Commands
 
 ```bash
-# Run training locally
+# Run board detector training locally
 make run                    # PYTHONPATH=. uv run src/train.py
+
+# Run board detector training via service entry point
+PYTHONPATH=. uv run services/board_detector/train.py
+
+# Run board detector inference server
+PYTHONPATH=. uv run -m uvicorn services.board_detector.inference:app --port 8001
+
+# Run all services via Docker Compose
+docker compose up --build
 
 # Run tests
 make test_code              # pytest tests -v
@@ -26,7 +35,7 @@ make test_code              # pytest tests -v
 uv run ruff check --fix     # Lint with auto-fix
 uv run ruff format          # Format code
 
-# Docker
+# Docker (single image)
 make build-v2               # Build Python 3.12 image
 make run-docker-v2          # Run in Docker with GPU
 
@@ -36,7 +45,44 @@ make get-req                # Generate requirements.txt from uv
 
 ## Architecture
 
-### Pipeline Flow (src/train.py)
+### Multi-Service Structure
+
+```
+chess-ai/
+├── services/
+│   ├── board_detector/        # YOLO26 board detection (implemented)
+│   │   ├── train.py           # Training entry point (wraps src/train.py)
+│   │   ├── inference.py       # FastAPI service (POST /predict_batch)
+│   │   ├── model.py           # Model loading & prediction utilities
+│   │   └── Dockerfile
+│   ├── corner_detector/       # Board corner detection (placeholder)
+│   │   ├── train.py / inference.py / model.py / Dockerfile
+│   └── piece_recognizer/      # Chess piece classification (placeholder)
+│       ├── train.py / inference.py / model.py / Dockerfile
+├── shared/
+│   ├── utils.py               # Image preprocessing, base64, logging
+│   └── config.py              # Centralized env-based configuration
+├── src/                       # Core training library
+│   ├── train.py               # Main training pipeline
+│   ├── params.py              # Default training parameters
+│   ├── config.py              # Legacy env config
+│   ├── data/                  # Data pipeline
+│   ├── yolov8/                # Callbacks, exporter, metrics
+│   ├── schema/                # Pydantic validation models
+│   └── utils/                 # ClearML settings, model registration
+├── docker-compose.yml         # 3 services on ports 8001/8002/8003
+└── pyproject.toml
+```
+
+### Service Ports
+
+| Service           | Port | Status      |
+|-------------------|------|-------------|
+| board_detector    | 8001 | Implemented |
+| corner_detector   | 8002 | Placeholder |
+| piece_recognizer  | 8003 | Placeholder |
+
+### Training Pipeline Flow (src/train.py)
 
 ```
 1. init_clearml()           → Create/connect ClearML task
@@ -51,19 +97,34 @@ make get-req                # Generate requirements.txt from uv
 ### Data Flow
 
 ```
-CVAT/S3 (COCO format)
+MinIO (YOLO or COCO format)
     ↓
-DownloaderFactory (src/data/downloader/)
+MinioDatasetDownloader (src/data/downloader/method/minio_dir.py)
     ↓
-Coco2Yolo Converter (src/data/converter/)
+[If COCO] Coco2Yolo Converter (src/data/converter/)
+[If YOLO] Direct use with data.yaml path fix
     ↓
 Dataset Split & YAML (src/data/setup.py)
     ↓
-YOLO Training
+YOLO26 Training (board detection)
+```
+
+### Inference Flow (services/board_detector/inference.py)
+
+```
+POST /predict_batch (base64 images)
+    ↓
+decode_base64_image() (shared/utils.py)
+    ↓
+BoardDetectorModel.predict() (services/board_detector/model.py)
+    ↓
+JSON response with bounding boxes
 ```
 
 ### Key Directories
 
+- **services/**: Microservice entry points (train, inference, model per service)
+- **shared/**: Cross-service utilities (image utils, config, logging)
 - **src/data/**: Data pipeline (downloaders, converters, dataset setup)
   - `downloader/method/`: CVAT, S3, MinIO implementations
   - `converter/coco2yolo.py`: COCO→YOLO format conversion
@@ -73,8 +134,9 @@ YOLO Training
 
 ### Configuration
 
-- **src/params.py**: Default parameters for all pipeline stages
-- **src/config.py**: Environment variables via Pydantic Settings (CVAT credentials, etc.)
+- **shared/config.py**: Centralized environment configuration for all services
+- **src/params.py**: Default parameters for training pipeline stages
+- **src/config.py**: Legacy environment variables (MinIO, CVAT credentials)
 - Parameters can be overridden in ClearML UI after first run
 
 ## Code Style
@@ -84,6 +146,7 @@ YOLO Training
 - Double quotes for strings
 - Ruff for linting/formatting with rules: E, F, I, UP, B, W, C90, N, D, PYI, PT, RET, SIM, ARG, ERA
 - Pre-commit hooks configured
+- Imports use absolute project structure (e.g., `from shared.utils import ...`)
 
 ## ClearML Integration Points
 

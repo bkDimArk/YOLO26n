@@ -46,24 +46,24 @@ args_export = {
 }
 
 args_logging = {
-    "project": "MiniO-YOLO26-ClearML",
-    "name": "training-yolo26",
+    "project": "Chess AI/boards",
+    "name": "board-recognition-yolo26",
 }
 
 args_task = {
-    "model_name": "yolo26n-seg",
+    "model_name": "yolo26n",
     "model_latest_id": "",
     # "pretrained": "(model_id)"
 }
 
 args_data = {
     "cvat": {
-        "task_ids_train": [741, 733, 731, 728],
-        "task_ids_test": [730],
+        "task_ids_train": [],
+        "task_ids_test": [],
     },
     "minio": {
-        "prefix_train": None,  # e.g. "datasets/my-project/train/"
-        "prefix_test": None,  # e.g. "datasets/my-project/test/"
+        "prefix_train": "chess-academia-boards-yolo/",
+        "prefix_test": None,
     },
     "label_studio": {
         "project_id_train": None,
@@ -75,7 +75,7 @@ args_data = {
         "val_ratio": 0.2,
         "test_ratio": None,
     },
-    "class_exclude": "stalk, foreign_object",
+    "class_exclude": "",
     # "attributes_exclude": {"maturity_truth": "background"},  # noqa: ERA001
     "attributes_exclude": None,
     "area_segment_min": 0,
@@ -154,7 +154,7 @@ args_predict = {
         "kpt_line": True,
         "labels": False,
         "boxes": True,
-        "masks": True,
+        "masks": False,
         "probs": True,
         "color_mode": "instance",  # class or instance
         "txt_color": (255, 255, 255),

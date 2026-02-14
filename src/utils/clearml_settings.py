@@ -28,8 +28,8 @@ def init_clearml() -> Task:
         req_path = os.path.join(curr_dir, "requirements.txt")
         Task.add_requirements(req_path)
         curr_task = Task.init(
-            project_name="Template/Yolov11",
-            task_name="yolov11-train",
+            project_name="Chess AI/boards",
+            task_name="board-recognition",
             reuse_last_task_id=False,
             auto_connect_frameworks={"pytorch": False, "matplotlib": False},
         )
@@ -42,7 +42,7 @@ def init_clearml() -> Task:
         )
 
     curr_task.set_base_docker(
-        docker_image="yolov11-binsho:py3.12",
+        docker_image="chess-ai-boards:py3.12",
         docker_arguments=[
             "-e CLEARML_AGENT_SKIP_PYTHON_ENV_INSTALL=1",
             "-e CLEARML_AGENT_SKIP_PIP_VENV_INSTALL=/workspace/.venv/bin/python",
@@ -53,7 +53,7 @@ def init_clearml() -> Task:
         ],
     )
 
-    tags = ["🏷️ v2.7"]
+    tags = ["🏷️ v1.0", "board-recognition"]
     curr_task.set_tags(tags)
 
     return Task.current_task()

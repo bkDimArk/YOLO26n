@@ -51,19 +51,37 @@ class ExportConfig(BaseModel):
     params: ExportParams = Field(default_factory=ExportParams, description="Export parameters")  # noqa: E501
 
 
+class MinioParams(BaseModel):
+    """MinIO dataset source parameters."""
+
+    prefix_train: str | None = Field(
+        "chess-academia-boards-yolo/",
+        description="MinIO prefix for training data",
+    )
+    prefix_test: str | None = Field(
+        None, description="MinIO prefix for testing data"
+    )
+
+
 class LoggingParams(BaseModel):
-    project: str = Field("Debug/yolov8", description="Project name for logging")
-    name: str = Field("training-yolo", description="Experiment name for logging")
+    project: str = Field(
+        "Chess AI/boards",
+        description="Project name for logging",
+    )
+    name: str = Field(
+        "board-recognition-yolo26",
+        description="Experiment name for logging",
+    )
 
 
 class TaskParams(BaseModel):
-    model_name: str = Field("yolov8n", description="Model name")
+    model_name: str = Field("yolo26n", description="Model name")
     model_latest_id: str = Field("", description="Latest model ID")
     # pretrained: Optional[str] = Field(None, description="Pretrained model ID")  # noqa: E501, ERA001
 
 
 class CVATParams(BaseModel):
-    task_ids_train: list[int] = Field(default_factory=lambda: [48], description="CVAT task IDs for training")  # noqa: E501
+    task_ids_train: list[int] = Field(default_factory=list, description="CVAT task IDs for training")  # noqa: E501
     task_ids_test: list[int] = Field(default_factory=list, description="CVAT task IDs for testing")  # noqa: E501
 
 
@@ -88,6 +106,10 @@ class DataParamsInner(BaseModel):
 class DataParams(BaseModel):
     cvat: CVATParams = Field(
         default_factory=CVATParams, description="CVAT data parameters"
+    )
+    minio: MinioParams = Field(
+        default_factory=MinioParams,
+        description="MinIO data parameters",
     )
     label_studio: LabelStudioParams = Field(
         default_factory=LabelStudioParams, description="Label Studio data parameters"

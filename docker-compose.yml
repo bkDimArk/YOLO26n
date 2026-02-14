@@ -1,0 +1,60 @@
+services:
+  board_detector:
+    build:
+      context: .
+      dockerfile: services/board_detector/Dockerfile
+    ports:
+      - "8001:8001"
+    env_file:
+      - .env
+    environment:
+      - BOARD_DETECTOR_MODEL_PATH=${BOARD_DETECTOR_MODEL_PATH:-yolo26n.pt}
+    volumes:
+      - ./models:/workspace/models
+      - ./artifacts/board_detector:/workspace/artifacts/board_detector
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  corner_detector:
+    build:
+      context: .
+      dockerfile: services/corner_detector/Dockerfile
+    ports:
+      - "8002:8002"
+    env_file:
+      - .env
+    environment:
+      - CORNER_DETECTOR_MODEL_PATH=${CORNER_DETECTOR_MODEL_PATH:-}
+    volumes:
+      - ./models:/workspace/models
+      - ./artifacts/corner_detector:/workspace/artifacts/corner_detector
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  piece_recognizer:
+    build:
+      context: .
+      dockerfile: services/piece_recognizer/Dockerfile
+    ports:
+      - "8003:8003"
+    env_file:
+      - .env
+    environment:
+      - PIECE_RECOGNIZER_MODEL_PATH=${PIECE_RECOGNIZER_MODEL_PATH:-}
+    volumes:
+      - ./models:/workspace/models
+      - ./artifacts/piece_recognizer:/workspace/artifacts/piece_recognizer
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
