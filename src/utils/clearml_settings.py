@@ -35,7 +35,7 @@ def init_clearml() -> Task:
         )
 
         curr_task.set_script(
-            repository="https://github.com/agfianf/template-yolov8-clearml.git",
+            repository="https://github.com/agfianf/MiniO-YOLO26-ClearML.git",
             branch="public",  # noqa: ERA001
             working_dir=".",
             entry_point="src/train.py",

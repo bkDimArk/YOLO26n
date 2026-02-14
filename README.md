@@ -1,14 +1,14 @@
-# Ultralytics YOLOv8 + ClearML Template
+# MiniO-YOLO26-ClearML
 
 ![overview clearml](./assets/arch.png)
 
-A robust, reproducible template for training Ultralytics YOLOv8/YOLO11 models with full [ClearML](https://clear.ml/) integration. This project enables experiment tracking, dataset management, model registration, and remote execution, supporting multiple data sources and advanced data filtering.
+A robust, reproducible pipeline for training Ultralytics YOLO26 models with MinIO dataset storage and full [ClearML](https://clear.ml/) integration. This project enables experiment tracking, dataset management, model registration, and remote execution, supporting multiple data sources (MinIO/S3, CVAT) and advanced data filtering.
 
 ## Features
 
 ![overview clearml](./assets/overview.gif)
 
-- **Ultralytics YOLOv8**: Train, validate, export, and predict with the latest YOLO models.
+- **Ultralytics YOLO26**: Train, validate, export, and predict with the latest YOLO26 models (NMS-free, MuSGD optimizer, CPU-optimized).
 - **ClearML Integration**:
   - Experiment tracking (metrics, hyperparameters, logs, plots, debug images)
   - Model registration/versioning

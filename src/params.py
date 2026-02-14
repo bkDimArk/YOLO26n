@@ -46,12 +46,12 @@ args_export = {
 }
 
 args_logging = {
-    "project": "Debug/yolov8",
-    "name": "training-yolo",
+    "project": "MiniO-YOLO26-ClearML",
+    "name": "training-yolo26",
 }
 
 args_task = {
-    "model_name": "yolo11n-seg",
+    "model_name": "yolo26n-seg",
     "model_latest_id": "",
     # "pretrained": "(model_id)"
 }
@@ -60,6 +60,10 @@ args_data = {
     "cvat": {
         "task_ids_train": [741, 733, 731, 728],
         "task_ids_test": [730],
+    },
+    "minio": {
+        "prefix_train": None,  # e.g. "datasets/my-project/train/"
+        "prefix_test": None,  # e.g. "datasets/my-project/test/"
     },
     "label_studio": {
         "project_id_train": None,

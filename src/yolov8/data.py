@@ -19,6 +19,7 @@ from src.data.converter.coco2yolo import (
     image_extensions,
 )
 from src.data.downloader.method.cvat import CVATHTTPDownloaderV1, CVATHTTPDownloaderV2
+from src.data.downloader.method.minio_dir import MinioDatasetDownloader
 from src.data.setup import setup_dataset
 from src.schema.coco import Coco as CocoSchema
 from src.utils.general import read_json
@@ -177,6 +178,124 @@ class DataHandler:
         print(f"label_names: {label_names}")
         self._finalize_dataset(label_names)
 
+    def _handle_minio(self):
+        """Handle dataset download from MinIO (COCO format).
+
+        Expects the MinIO bucket to contain COCO-formatted data:
+        images/ and annotations/instances_default.json under
+        each prefix (train and optionally test).
+        """
+        self._cleanup_dirs()
+        minio_cfg = self.config.get("minio", {})
+        prefix_train = minio_cfg.get("prefix_train", "")
+        prefix_test = minio_cfg.get("prefix_test", "")
+
+        downloader = MinioDatasetDownloader()
+        client = downloader.minio_client
+        bucket = downloader.bucket_name
+        tmp_dir = os.path.join(os.getcwd(), "tmp-minio-dataset")
+
+        total_count_files = 0
+        label_names: list[str] = []
+
+        # --- Download train data ---
+        train_local = os.path.join(tmp_dir, "train")
+        self._download_minio_prefix(
+            client, bucket, prefix_train, train_local
+        )
+
+        ann_path = os.path.join(
+            train_local, "annotations", "instances_default.json"
+        )
+        if os.path.exists(ann_path):
+            annotation_type = self._get_annotation_type(ann_path)
+            use_segments = (
+                "segmentation" in annotation_type
+                and self.task_model != "detect"
+            )
+            _, label_names, countfiles = self._process_coco_project(
+                project_dir=train_local,
+                output_dir=self.dataset_dir,
+                use_segments=use_segments,
+            )
+            total_count_files += countfiles
+        else:
+            # No COCO annotations: treat as flat image directory
+            print(
+                "[yellow]No COCO annotations found. "
+                "Copying images as-is.[/yellow]"
+            )
+            img_dir = os.path.join(self.dataset_dir, "images")
+            os.makedirs(img_dir, exist_ok=True)
+            for f in os.listdir(train_local):
+                ext = os.path.splitext(f)[1].lower()
+                if ext in {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"}:
+                    shutil.copy2(
+                        os.path.join(train_local, f),
+                        os.path.join(img_dir, f),
+                    )
+                    total_count_files += 1
+
+        # --- Download test data (if prefix provided) ---
+        if prefix_test:
+            test_local = os.path.join(tmp_dir, "test")
+            self._download_minio_prefix(
+                client, bucket, prefix_test, test_local
+            )
+            ann_test = os.path.join(
+                test_local, "annotations", "instances_default.json"
+            )
+            if os.path.exists(ann_test):
+                annotation_type = self._get_annotation_type(ann_test)
+                use_segments = "segmentation" in annotation_type
+                _, _, countfiles = self._process_coco_project(
+                    test_local, self.dataset_test_dir, use_segments
+                )
+                total_count_files += countfiles
+            else:
+                self.dataset_test_dir = None
+        else:
+            self.dataset_test_dir = None
+
+        # Cleanup tmp
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+        print(f"\n🧮 [yellow]TOTAL COUNT IMAGES[/yellow]: {total_count_files}")
+        print(f"label_names: {label_names}")
+        if label_names:
+            self._finalize_dataset(label_names)
+
+    @staticmethod
+    def _download_minio_prefix(
+        client, bucket: str, prefix: str, local_dir: str
+    ):
+        """Download all objects under a MinIO prefix to a local directory."""
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        from pathlib import Path
+
+        os.makedirs(local_dir, exist_ok=True)
+        objects = list(client.list_objects(bucket, prefix=prefix, recursive=True))
+        print(
+            f"[cyan]Downloading {len(objects)} objects "
+            f"from s3://{bucket}/{prefix}[/cyan]"
+        )
+
+        def _dl(obj):
+            # Preserve directory structure relative to prefix
+            rel_path = obj.object_name
+            if prefix:
+                rel_path = obj.object_name[len(prefix) :].lstrip("/")
+            dest = os.path.join(local_dir, rel_path)
+            os.makedirs(Path(dest).parent, exist_ok=True)
+            client.fget_object(bucket, obj.object_name, dest)
+
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            futs = {pool.submit(_dl, o): o for o in objects}
+            for f in as_completed(futs):
+                exc = f.exception()
+                if exc:
+                    print(f"[red]Download error: {exc}[/red]")
+
     def _finalize_dataset(self, label_names: list[str]):
         """Finalize dataset setup and print summary statistics.
 
@@ -212,8 +331,10 @@ class DataHandler:
             Path to the prepared dataset directory.
 
         """
-        if self.source_type == "s3":
-            print("[yellow]S3 source not implemented yet.[/yellow]")
+        if self.source_type == "minio":
+            self._handle_minio()
+        elif self.source_type == "s3":
+            self._handle_minio()  # S3-compatible via MinIO client
         elif self.source_type == "cvat":
             self._handle_cvat()
         elif self.source_type == "label_studio":

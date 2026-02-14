@@ -63,6 +63,13 @@ myagent.conf
 Debug/*
 testing-debug-ds/*
 clearml.conf
-*.env
+.env
+.env.local
 runs/
+runs-chess/
 YOLO11/
+
+# Generated datasets and training outputs
+dataset-chess/
+results-minio-test/
+results-training/

@@ -1615,8 +1615,8 @@ wheels = [
 ]
 
 [[package]]
-name = "template-yolov8"
-version = "0.1.0"
+name = "minio-yolo26-clearml"
+version = "1.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "albumentations" },
