@@ -6,10 +6,10 @@ import numpy as np
 import torch
 import ultralytics
 
-from clearml import InputModel, Task  # noqa: F401
+from clearml import Task
 from ultralytics import YOLO
 
-from src.config import settings  # noqa: F401
+from src.config import settings  # noqa: F401  # ensures .env is loaded
 from src.data.setup import cleanup_cache
 from src.initizalization import init_ultralytics_settings
 from src.utils.clearml_settings import config_clearml, init_clearml
@@ -96,12 +96,12 @@ def _predicting_result(
     if isinstance(class_names, dict):
         class_names = list(class_names.values())
 
-    model_yolo.model.eval()  # switch ke eval mode
-    # with torch.no_grad():
+    model_yolo.model.eval()
+    device = args_val.get("device", "0" if torch.cuda.is_available() else "cpu")
     result = model_yolo.predict(
         source=image_paths,
         imgsz=args_val["imgsz"],
-        device="0" if torch.cuda.is_available() else "cpu",
+        device=device,
         **args_predict.get("model"),
     )
 
@@ -182,7 +182,7 @@ def _predicting_result(
 
 def main():
     logger.info("ultralytics version: %s", ultralytics.__version__)
-    # initialialization
+    # initialization
     init_ultralytics_settings()
     task: Task = init_clearml()
 
@@ -222,17 +222,8 @@ def main():
     logger.info("[Training]")
     logger.info("LOAD MODEL: %s, task: %s", model_name, task_yolo)
 
-    # if args_train["resume"] or (args_task["model_latest_id"] != ""):
-    #     print("Resume training from", args_task["model_latest_id"])  # noqa: ERA001
-    #     model_id = args_task["model_latest_id"] # noqa: ERA001
-    #     model_input = InputModel(model_id=model_id) # noqa: ERA001
-    #     path_model = model_input.get_weights() # noqa: ERA001
-    #     model_name = model_input.config_dict["net"] # noqa: ERA001
-    #     task_yolo = model_input.config_dict["task"] # noqa: ERA001
-    #     args_train["imgsz"] = model_input.config_dict["imgsz"] # noqa: ERA001
-    #     model_yolo = YOLO(model=model_name, task=task_yolo, verbose=True) # noqa: ERA001
-    #     model_yolo.load(path_model) # noqa: ERA001
-    # else: # noqa: ERA001
+    # Resume from registered model if model_latest_id was set
+    # (handled in config_clearml which sets args_train["resume"] = True)
     logger.debug(
         "model_latest_id: %s, type: %s",
         args_task["model_latest_id"],
@@ -258,7 +249,6 @@ def main():
         args_val["split"] = "test"
 
     try:
-        args_val["batch"] = 32
         model_yolo.val(data=data_yaml_file, **args_val)
     except Exception as e:
         logger.exception("Error during validation: %s", e)

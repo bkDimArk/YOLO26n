@@ -126,7 +126,7 @@ JSON response with bounding boxes
 - **services/**: Microservice entry points (train, inference, model per service)
 - **shared/**: Cross-service utilities (image utils, config, logging)
 - **src/data/**: Data pipeline (downloaders, converters, dataset setup)
-  - `downloader/method/`: CVAT, S3, MinIO implementations
+  - `downloader/method/`: MinIO downloader implementation
   - `converter/coco2yolo.py`: COCO→YOLO format conversion
 - **src/yolov8/**: YOLO-specific code (callbacks, exporter)
 - **src/schema/**: Pydantic models for parameter validation
@@ -136,7 +136,7 @@ JSON response with bounding boxes
 
 - **shared/config.py**: Centralized environment configuration for all services
 - **src/params.py**: Default parameters for training pipeline stages
-- **src/config.py**: Legacy environment variables (MinIO, CVAT credentials)
+- **src/config.py**: Environment variables (MinIO credentials)
 - Parameters can be overridden in ClearML UI after first run
 
 ## Code Style

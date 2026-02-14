@@ -57,26 +57,16 @@ args_task = {
 }
 
 args_data = {
-    "cvat": {
-        "task_ids_train": [],
-        "task_ids_test": [],
-    },
     "minio": {
         "prefix_train": "chess-academia-boards-yolo/",
         "prefix_test": None,
     },
-    "label_studio": {
-        "project_id_train": None,
-        "project_id_test": None,
-    },
-    "s3": {"s3_uri_dir_train": None, "s3_uri_dir_test": None},
     "params": {
         "train_ratio": 0.8,
         "val_ratio": 0.2,
         "test_ratio": None,
     },
     "class_exclude": "",
-    # "attributes_exclude": {"maturity_truth": "background"},  # noqa: ERA001
     "attributes_exclude": None,
     "area_segment_min": 0,
 }

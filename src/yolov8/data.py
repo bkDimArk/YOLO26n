@@ -2,8 +2,8 @@
 
 This module provides the DataHandler class for managing dataset download, conversion,
 and preparation for training, validation, and testing. Primary data source is MinIO
-with support for both YOLO-format and COCO-format datasets. Also supports CVAT and S3
-as alternative sources. Sets up dataset structure for YOLO26 from Ultralytics.
+with support for both YOLO-format and COCO-format datasets. Sets up dataset structure
+for YOLO26 from Ultralytics.
 """
 
 import os
@@ -18,7 +18,6 @@ from src.data.converter.coco2yolo import (
     count_files_in_directory,
     image_extensions,
 )
-from src.data.downloader.method.cvat import CVATHTTPDownloaderV1, CVATHTTPDownloaderV2
 from src.data.downloader.method.minio_dir import MinioDatasetDownloader
 from src.data.setup import setup_dataset
 from src.schema.coco import Coco as CocoSchema
@@ -53,29 +52,31 @@ class DataHandler:
         Returns
         -------
         str
-            The source type ('minio', 'cvat', 's3', or 'label_studio').
+            The source type ('minio' or 's3').
 
         Raises
         ------
         ValueError
-            If more than one source type is specified.
+            If no valid source type is found or more than one is specified.
 
         """
         source_type = set()
+        valid_sources = {"minio", "s3"}
         for source, d in self.config.items():
-            if source in {
-                "params",
-                "class_exclude",
-                "attributes_exclude",
-                "area_segment_min",
-            }:
+            if source not in valid_sources:
                 continue
             for _, v in (d or {}).items():
                 if v not in (None, "", []):
                     source_type.add(source)
         if len(source_type) == 1:
             return list(source_type)[0]
-        raise ValueError("source must be just 1")
+        if len(source_type) == 0:
+            raise ValueError(
+                "No data source configured. Set 'minio' or 's3' in args_data."
+            )
+        raise ValueError(
+            "Multiple data sources configured. Use only one of: 'minio', 's3'."
+        )
 
     def _cleanup_dirs(self):
         """Remove existing dataset directories to ensure a clean state."""
@@ -116,67 +117,6 @@ class DataHandler:
         d_anns = read_json(ann_path)
         coco = CocoSchema(**d_anns)
         return coco.checking_task()
-
-    def _handle_cvat(self):
-        """Handle dataset download and conversion from CVAT source."""
-        self._cleanup_dirs()
-        total_count_files = 0
-        label_names = []
-        task_id_train = self.config["cvat"]["task_ids_train"]
-        task_id_test = self.config["cvat"]["task_ids_test"]
-
-        is_server1, _ = CVATHTTPDownloaderV1().get_about_server()
-        is_server2, _ = CVATHTTPDownloaderV2().get_about_server()
-        if is_server1:
-            print("[bold green]CVAT Server V1 detected[/bold green]")
-            cvat_http = CVATHTTPDownloaderV1()
-        elif is_server2:
-            print("[bold green]CVAT Server V2 detected[/bold green]")
-            cvat_http = CVATHTTPDownloaderV2()
-        else:
-            raise ValueError("CVAT Server not found")
-
-        # Process training projects
-        for project_dir in cvat_http.get_local_dataset_coco(
-            task_ids=task_id_train,
-            annotations_only=False,
-        ):
-            print(f"\n📁 [cyan]Dataset[/cyan] {project_dir} 📁")
-            ann_train_val = os.path.join(
-                project_dir, "annotations", "instances_default.json"
-            )
-            annotation_type = self._get_annotation_type(ann_train_val)
-            print(f"annotation_type: {annotation_type}, task_model: {self.task_model}")
-            use_segments = (
-                "segmentation" in annotation_type and self.task_model != "detect"
-            )
-            output_train, label_names, countfiles = self._process_coco_project(
-                project_dir=project_dir,
-                output_dir=self.dataset_dir,
-                use_segments=use_segments,
-            )
-            total_count_files += countfiles
-
-        # Process test projects if provided
-        if task_id_test:
-            for project_dir in cvat_http.get_local_dataset_coco(
-                task_ids=task_id_test, annotations_only=False
-            ):
-                ann_test = os.path.join(
-                    project_dir, "annotations", "instances_default.json"
-                )
-                annotation_type = self._get_annotation_type(ann_test)
-                use_segments = "segmentation" in annotation_type
-                _, _, countfiles = self._process_coco_project(
-                    project_dir, self.dataset_test_dir, use_segments
-                )
-                total_count_files += countfiles
-        else:
-            self.dataset_test_dir = None
-
-        print(f"\n🧮 [yellow]TOTAL COUNT IMAGES[/yellow]: {total_count_files}")
-        print(f"label_names: {label_names}")
-        self._finalize_dataset(label_names)
 
     def _handle_minio(self):
         """Handle dataset download from MinIO (COCO format).
@@ -331,17 +271,12 @@ class DataHandler:
             Path to the prepared dataset directory.
 
         """
-        if self.source_type == "minio":
+        if self.source_type in ("minio", "s3"):
             self._handle_minio()
-        elif self.source_type == "s3":
-            self._handle_minio()  # S3-compatible via MinIO client
-        elif self.source_type == "cvat":
-            self._handle_cvat()
-        elif self.source_type == "label_studio":
-            print("[yellow]Label Studio source not implemented yet.[/yellow]")
         else:
             raise ValueError(
-                "Cek config datanya pak. source must be s3, cvat or label_studio"
+                f"Unsupported data source: '{self.source_type}'. "
+                "Use 'minio' or 's3'."
             )
         return self.dataset_dir
 
@@ -349,23 +284,12 @@ class DataHandler:
 if __name__ == "__main__":
     from rich import print
 
-    from schema.params import (  # noqa: F401
-        args_augment,
-        args_data,
-        args_export,
-        args_logging,
-        args_task,
-        args_train,
-        args_val,
-    )
-    from src.utils.general import (  # noqa: F401
-        get_task_yolo_name,
-        model_name_handler,
-        yaml_loader,
-    )
-    from utils.clearml_settings import init_clearml
+    from src.params import args_data, args_task
+    from src.utils.clearml_settings import init_clearml
+    from src.utils.general import get_task_yolo_name
 
     task = init_clearml()
     task_yolo = get_task_yolo_name(args_task["model_name"])
     handler = DataHandler(args_data=args_data, task_model=task_yolo)
-    dataset_folder = handler.export(task_model=task_yolo)
+    dataset_folder = handler.export()
+    print(f"Dataset prepared at: {dataset_folder}")

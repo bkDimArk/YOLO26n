@@ -2,7 +2,7 @@
 
 ![overview clearml](./assets/arch.png)
 
-A robust, reproducible pipeline for training Ultralytics YOLO26 models with MinIO dataset storage and full [ClearML](https://clear.ml/) integration. This project enables experiment tracking, dataset management, model registration, and remote execution, supporting multiple data sources (MinIO/S3, CVAT) and advanced data filtering.
+A robust, reproducible pipeline for training Ultralytics YOLO26 models with MinIO dataset storage and full [ClearML](https://clear.ml/) integration. This project enables experiment tracking, dataset management, model registration, and remote execution with COCO-to-YOLO data conversion.
 
 ## Features
 
@@ -15,10 +15,7 @@ A robust, reproducible pipeline for training Ultralytics YOLO26 models with MinI
   - Remote execution via ClearML Agent
   - Parameter management via ClearML UI
   - **Interactive visualizations** (confusion matrices, PR curves, per-class metrics)
-- **Flexible Data Sources**:
-  - CVAT (API v1 & v2)
-  - S3/MinIO (basic support)
-  - (Planned) Label Studio, Roboflow
+- **MinIO Data Source**: Download datasets from MinIO/S3-compatible storage.
 - **COCO to YOLO Conversion**: Automatic conversion and dataset structuring.
 - **Advanced Filtering**: Exclude classes, filter by annotation attributes, or segment area.
 - **Configurable**: All parameters managed via Python config and ClearML UI.
@@ -33,7 +30,7 @@ A robust, reproducible pipeline for training Ultralytics YOLO26 models with MinI
 - `src/yolov8/metrics_utils.py`: Utility functions for extracting metrics from trainer/validator.
 - `src/yolov8/exporter.py`: Handles model export logic.
 - `src/data/converter/coco2yolo.py`: COCO to YOLO format conversion.
-- `src/data/downloader/method/`: Downloaders for CVAT, S3, etc.
+- `src/data/downloader/method/minio_dir.py`: MinIO dataset downloader.
 - `src/data/setup.py`: Dataset splitting and YAML generation.
 - `src/utils/clearml_settings.py`: ClearML task initialization and parameter connection.
 - `src/params.py`: Default configuration for all pipeline parameters.
@@ -43,15 +40,15 @@ A robust, reproducible pipeline for training Ultralytics YOLO26 models with MinI
 
 1. **Run the training pipeline**
     ```bash
-    python src/train.py
+    PYTHONPATH=. uv run src/train.py
     ```
-    - This will create a ClearML task, download and prepare data, train the model, validate, export, and log predictions.
+    This will create a ClearML task, download and prepare data, train the model, validate, export, and log predictions.
 
 2. **Remote Execution**
-    - After the first run, clone the task in the ClearML UI, modify parameters as needed, and enqueue for remote execution on a ClearML Agent.
+    After the first run, clone the task in the ClearML UI, modify parameters as needed, and enqueue for remote execution on a ClearML Agent.
 
 3. **Experiment Tracking**
-    - All metrics, plots, debug images, and models are logged to ClearML for easy comparison and reproducibility.
+    All metrics, plots, debug images, and models are logged to ClearML for easy comparison and reproducibility.
 
 ## ClearML Visualization & Metrics
 
@@ -69,33 +66,6 @@ This template provides enhanced visualization and metrics logging to ClearML. Al
 | Learning Rate Tracking | LR values per epoch for each param group | Scalars tab |
 | Loss Components | Separate box, cls, dfl loss tracking | Scalars tab |
 | Speed Metrics | Preprocess, inference, postprocess timing | Scalars tab |
-
-### ClearML UI Organization
-
-**Scalars Tab:**
-```
-Metrics/Summary/fitness
-Metrics/Precision/precision(B), precision(M)
-Metrics/Recall/recall(B), recall(M)
-Metrics/mAP/mAP50(B), mAP50-95(B)
-Losses/Train/box_loss, cls_loss, dfl_loss
-Losses/Validation/val/box_loss, val/cls_loss, val/dfl_loss
-Learning Rate/param_group_0, param_group_1
-Speed/Training/epoch_time_seconds
-Speed/Inference/preprocess_ms, inference_ms, postprocess_ms
-```
-
-**Plots Tab:**
-```
-Confusion Matrix/Normalized, Counts (interactive)
-PR Curves/All Classes (interactive Plotly)
-Per-Class Performance/mAP50, Precision, Recall (bar charts)
-```
-
-**Tables Tab:**
-```
-Per-Class Metrics/Detailed (Class, Precision, Recall, mAP50, mAP50-95)
-```
 
 ### Configuration
 
@@ -116,8 +86,7 @@ args_visualization = {
 
 ## Data Handling
 
-- **CVAT**: Specify task IDs in `src/params.py` (`args_data["cvat"]["task_ids_train"]` etc.). The pipeline downloads, extracts, and converts the data.
-- **S3/MinIO**: Specify S3 URIs. (Detection/segmentation support may require further customization.)
+- **MinIO/S3**: Specify MinIO prefixes in `src/params.py` (`args_data["minio"]["prefix_train"]` etc.). The pipeline downloads, extracts, and converts COCO-format data to YOLO format.
 - **Filtering**: Use `class_exclude`, `attributes_exclude`, and `area_segment_min` in `args_data` to filter data before training.
 
 ## Model Export & Prediction
@@ -134,9 +103,7 @@ args_visualization = {
 
 - [ ] Resume training from registered model
 - [ ] Predict-only mode
-- [ ] Full Label Studio and Roboflow integration
 - [x] ~~More comprehensive data plots and reports~~ (Interactive visualizations added)
-- [ ] Enhanced S3/MinIO support for detection/segmentation
 
 ---
 

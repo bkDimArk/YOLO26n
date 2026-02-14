@@ -80,23 +80,6 @@ class TaskParams(BaseModel):
     # pretrained: Optional[str] = Field(None, description="Pretrained model ID")  # noqa: E501, ERA001
 
 
-class CVATParams(BaseModel):
-    task_ids_train: list[int] = Field(default_factory=list, description="CVAT task IDs for training")  # noqa: E501
-    task_ids_test: list[int] = Field(default_factory=list, description="CVAT task IDs for testing")  # noqa: E501
-
-
-# fmt: off
-class LabelStudioParams(BaseModel):
-    project_id_train: int | None = Field(None, description="Label Studio project ID for training")  # noqa: E501
-    project_id_test: int | None = Field(None, description="Label Studio project ID for testing")  # noqa: E501
-# fmt: on
-
-
-class S3Params(BaseModel):
-    s3_uri_dir_train: str | None = Field(None, description="S3 URI for training data")
-    s3_uri_dir_test: str | None = Field(None, description="S3 URI for testing data")
-
-
 class DataParamsInner(BaseModel):
     train_ratio: float = Field(0.8, description="Training data ratio")
     val_ratio: float = Field(0.2, description="Validation data ratio")
@@ -104,17 +87,10 @@ class DataParamsInner(BaseModel):
 
 
 class DataParams(BaseModel):
-    cvat: CVATParams = Field(
-        default_factory=CVATParams, description="CVAT data parameters"
-    )
     minio: MinioParams = Field(
         default_factory=MinioParams,
         description="MinIO data parameters",
     )
-    label_studio: LabelStudioParams = Field(
-        default_factory=LabelStudioParams, description="Label Studio data parameters"
-    )
-    s3: S3Params = Field(default_factory=S3Params, description="S3 data parameters")
     params: DataParamsInner = Field(
         default_factory=DataParamsInner, description="Data split ratios"
     )
